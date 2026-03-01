@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DJ Transition Analyzer (Web)</title>
+
+  <style>
+    :root{
+      --bg: #0b0c10;
+      --panel: #0f1118;
+      --card: #111422;
+      --card2:#0f1220;
+      --border:#1d1f28;
+      --border2:#2a2d3a;
+      --text:#e8e8ea;
+      --muted: rgba(232,232,234,.78);
+      --accent:#6aa9ff;
+      --ok:#9fffb5;
+      --warn:#ffd37a;
+      --err:#ff8a8a;
+
+      --r: 16px;
+      --r2: 12px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --gap: 14px;
+
+      font-family: -apple-system, system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin:0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Topbar */
+    header{
+      position: sticky;
+      top:0;
+      z-index: 10;
+      background: rgba(15,17,24,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display:flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand{
+      display:flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .brand h1{
+      margin:0;
+      font-size: 16px;
+      letter-spacing: .2px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand .sub{
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .statusPill{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-end;
+      flex-wrap:wrap;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border2);
+      background: rgba(11,13,22,.9);
+      font-size: 12px;
+      color: rgba(232,232,234,.92);
+      white-space: nowrap;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:999px;
+      background: var(--border2);
+    }
+    .dot.ok{ background: var(--ok); }
+    .dot.warn{ background: var(--warn); }
+    .dot.err{ background: var(--err); }
+
+    /* Layout shell */
+    main{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .app{
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+      align-items:start;
+    }
+
+    @media (max-width: 980px){
+      .app{ grid-template-columns: 1fr; }
+    }
+
+    /* Panels */
+    .panel{
+      background: rgba(17,20,34,.55);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panelHeader{
+      padding: 14px 14px 0 14px;
+    }
+    .panelHeader h2{
+      margin:0;
+      font-size: 14px;
+      letter-spacing: .2px;
+    }
+    .panelHeader p{
+      margin: 6px 0 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .panelBody{
+      padding: 14px;
+      display:flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .divider{
+      height:1px;
+      background: var(--border);
+      margin: 6px 0;
+    }
+
+    /* Sticky controls on desktop */
+    .sticky{
+      position: sticky;
+      top: 72px;
+    }
+    @media (max-width: 980px){
+      .sticky{ position: static; top:auto; }
+      .topbar{ align-items:flex-start; flex-direction: column; }
+      .statusPill{ justify-content:flex-start; }
+      .brand h1{ white-space: normal; }
+    }
+
+    /* Form */
+    label{
+      display:block;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+      color: rgba(232,232,234,.95);
+    }
+
+    .fieldHint{
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    input[type="text"], input[type="search"], input[type="number"], select{
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border2);
+      background: rgba(11,13,22,.95);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="file"]{
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px dashed var(--border2);
+      background: rgba(11,13,22,.55);
+      color: rgba(232,232,234,.9);
+    }
+    input::placeholder{ color: rgba(232,232,234,.45); }
+
+    select{
+      appearance: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, rgba(232,232,234,.65) 50%),
+        linear-gradient(135deg, rgba(232,232,234,.65) 50%, transparent 50%);
+      background-position:
+        calc(100% - 18px) 50%,
+        calc(100% - 12px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+    select option{ background: rgba(11,13,22,.98); color: var(--text); }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .grid3{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px){
+      .grid2, .grid3{ grid-template-columns: 1fr; }
+    }
+
+    .inline{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+    }
+
+    button{
+      width:100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border2);
+      background: rgba(23,27,45,.95);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 650;
+      letter-spacing: .2px;
+      transition: transform .06s ease, filter .15s ease, background .15s ease;
+    }
+    button:hover{ filter: brightness(1.08); }
+    button:active{ transform: translateY(1px); }
+    button.secondary{
+      background: rgba(11,13,22,.95);
+    }
+    button:disabled{
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    /* Progress */
+    .progressWrap{
+      display:flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress{
+      height: 10px;
+      background: rgba(11,13,22,.95);
+      border: 1px solid var(--border2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar{
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width .15s ease;
+    }
+    .small{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Tabs (segmented control) */
+    .tabs{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tab{
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border2);
+      background: rgba(11,13,22,.95);
+      cursor: pointer;
+      user-select:none;
+      text-align:center;
+      font-weight: 650;
+      font-size: 13px;
+    }
+    .tab.active{
+      background: rgba(23,27,45,.95);
+      border-color: rgba(106,169,255,.55);
+      box-shadow: 0 0 0 3px rgba(106,169,255,.12) inset;
+    }
+
+    /* Results */
+    .resultsHeader{
+      display:flex;
+      gap: 10px;
+      align-items:flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .mono{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+    }
+
+    .muted{ color: var(--muted); }
+    .ok{ color: var(--ok); }
+    .warn{ color: var(--warn); }
+    .err{ color: var(--err); }
+
+    .resultCard{
+      margin-top: 12px;
+      background: rgba(15,18,32,.95);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.25);
+    }
+
+    ol{ margin: 10px 0 0 18px; }
+    ul{ margin: 8px 0 0 18px; }
+
+    .clickable{
+      cursor:pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .clickable:hover{ filter: brightness(1.1); }
+
+    /* Suggestions */
+    .suggestBox{
+      margin-top: 10px;
+      border: 1px solid var(--border2);
+      background: rgba(11,13,22,.95);
+      border-radius: 14px;
+      overflow: hidden;
+      display: none;
+    }
+    .suggestItem{
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .suggestItem:last-child{ border-bottom: 0; }
+    .suggestItem:hover{ filter: brightness(1.08); background: rgba(17,20,34,.95); }
+
+    .checkbox{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+    }
+    .checkbox input{ margin-top: 3px; }
+    .checkbox label{ margin:0; font-weight: 650; }
+
+    /* Footer note card */
+    .note{
+      margin-top: 16px;
+      padding: 14px;
+      background: rgba(17,20,34,.55);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      color: var(--muted);
+    }
+
+    /* Accessibility */
+    :focus-visible{
+      outline: 2px solid rgba(106,169,255,.65);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+
+<body>
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <h1>DJ Transition Analyzer (Web)</h1>
+      <div class="sub">Läuft lokal im Browser. ZIP/CSVs laden → Index bauen → Übergänge suchen → exportieren.</div>
+    </div>
+
+    <div class="statusPill" aria-label="Status">
+      <div class="pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="status" class="muted">Noch kein Index.</span>
+      </div>
+      <div class="pill">
+        <span class="mono">TopN</span> <span id="pillTopN" class="mono">10</span>
+      </div>
+      <div class="pill">
+        <span class="mono">MinCount</span> <span id="pillMinCount" class="mono">1</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="app">
+
+    <!-- LEFT: Controls -->
+    <section class="panel sticky" aria-label="Steuerung">
+      <div class="panelHeader">
+        <h2>Setup & Filter</h2>
+        <p>Dateien wählen, Index erstellen und Filter setzen. Auf Desktop bleibt dieser Bereich sichtbar.</p>
+      </div>
+
+      <div class="panelBody">
+        <div>
+          <label for="fileInput">1) Playlisten auswählen</label>
+          <input id="fileInput" type="file" multiple accept=".csv,.zip,application/zip" />
+          <div class="fieldHint">
+            Am bequemsten: alle CSVs als <b>eine ZIP</b>. Spalten: <span class="mono">Titel, Artist, BPM, Starttime, Endtime</span>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label>&nbsp;</label>
+            <button id="buildBtn">Index erstellen / neu erstellen</button>
+          </div>
+          <div class="progressWrap">
+            <label>&nbsp;</label>
+            <div class="progress" aria-label="Fortschritt"><div class="bar" id="bar"></div></div>
+            <div class="small" id="progressText"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="grid3">
+          <div>
+            <label for="topN">Top-N</label>
+            <input id="topN" type="number" min="1" max="50" value="10" />
+            <div class="fieldHint">Wie viele „danach“-Tracks angezeigt werden sollen.</div>
+          </div>
+          <div>
+            <label for="minCount">Min. Häufigkeit</label>
+            <input id="minCount" type="number" min="1" max="999" value="1" />
+            <div class="fieldHint">Filtert seltene Übergänge heraus.</div>
+          </div>
+          <div>
+            <label>BPM-Filter (optional)</label>
+            <div class="inline">
+              <input id="bpmMin" type="number" min="0" max="400" placeholder="min" />
+              <input id="bpmMax" type="number" min="0" max="400" placeholder="max" />
+            </div>
+            <div class="fieldHint">Gilt für den „danach“-Track (wenn BPM vorhanden).</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="tabs" aria-label="Ansicht wählen">
+          <div id="tabSearch" class="tab active">Song → „danach“</div>
+          <div id="tabGlobal" class="tab">Top-Transitions</div>
+        </div>
+
+        <div class="note" role="note">
+          <div style="font-weight:700; color: rgba(232,232,234,.9); margin-bottom:6px;">Hinweise</div>
+          <ul>
+            <li>Alles läuft lokal im Browser. Dateien werden nicht hochgeladen.</li>
+            <li>CSV-Trennzeichen <span class="mono">;</span> oder <span class="mono">,</span> wird automatisch erkannt.</li>
+            <li>ZIP kann Unterordner enthalten.</li>
+            <li>iPhone/iPad: HTML in „Dateien“ speichern und in Safari öffnen (optional: Zum Home-Bildschirm).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Content -->
+    <section class="panel" aria-label="Suche & Ergebnisse">
+      <div class="panelHeader">
+        <h2>Suche & Ergebnisse</h2>
+        <p>Suche einen Track, zeige seine häufigsten Folgetracks oder die globalen Top-Transitions.</p>
+      </div>
+
+      <div class="panelBody">
+        <!-- SEARCH VIEW -->
+        <div id="viewSearch">
+          <div class="grid2">
+            <div>
+              <label for="query">3) Song suchen (Fragmente funktionieren)</label>
+              <input
+                id="query"
+                type="text"
+                inputmode="search"
+                enterkeyhint="search"
+                placeholder='z.B. "can hold mackle" oder "one more daft"'
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+              <div class="fieldHint">
+                Treffer werden erst nach Klick auf <b>„Übergänge anzeigen“</b> berechnet (kein Live-Matching).
+              </div>
+
+              <div id="suggestBox" class="suggestBox" aria-label="Vorschläge"></div>
+
+              <div class="divider"></div>
+
+              <label for="matchSelect">Treffer auswählen <span class="muted">(zeigt auch Anzahl Folgetitel)</span></label>
+              <select id="matchSelect" style="display:none;"></select>
+              <div id="matchEmpty" class="muted" style="display:block;">— Suchbegriff eingeben und „Übergänge anzeigen“ klicken —</div>
+            </div>
+
+            <div>
+              <label>Aktionen</label>
+              <button id="searchBtn">Übergänge anzeigen</button>
+              <div style="height:10px;"></div>
+              <button id="exportBtn" class="secondary" disabled>Ergebnis als CSV exportieren</button>
+
+              <div class="divider"></div>
+
+              <div class="checkbox">
+                <input id="limitMatches" type="checkbox" checked />
+                <label for="limitMatches">Max. 10 Match-Vorschläge anzeigen</label>
+              </div>
+              <div class="fieldHint">Wenn aus: zeigt bis zu 50 Matches (kann unübersichtlich werden).</div>
+            </div>
+          </div>
+
+          <div class="fieldHint" style="margin-top:12px;">
+            Tipp: In den Ergebnissen kannst du einen Folgetitel anklicken, um direkt damit weiterzusuchen (Ketten bauen).
+          </div>
+
+          <div id="results" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- GLOBAL VIEW -->
+        <div id="viewGlobal" style="display:none;">
+          <div class="grid2">
+            <div>
+              <label>Top-Transitions gesamt</label>
+              <div class="fieldHint">Zeigt die häufigsten Übergänge über alle Abende hinweg.</div>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button id="globalBtn">Anzeigen</button>
+              <div style="height:10px;"></div>
+              <button id="globalExportBtn" class="secondary" disabled>Als CSV exportieren</button>
+            </div>
+          </div>
+
+          <div class="fieldHint" style="margin-top:12px;">Tipp: Auch hier sind Tracks anklickbar.</div>
+          <div id="globalResults" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  function normText(s){
+    return String(s ?? "")
+      .toLowerCase()
+      .replace(/[’`´]/g, "'")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+  }
+
+  const normalizeKey = (title, artist) =>
+    `${String(title ?? "").trim().toLowerCase()} - ${String(artist ?? "").trim().toLowerCase()}`.trim();
+
+  function setStatus(msg, cls="muted"){
+    const el = document.getElementById("status");
+    el.className = cls;
+    el.textContent = msg;
+
+    // status dot
+    const dot = document.getElementById("statusDot");
+    dot.className = "dot";
+    if(cls === "ok") dot.classList.add("ok");
+    if(cls === "warn") dot.classList.add("warn");
+    if(cls === "err") dot.classList.add("err");
+  }
+
+  function setProgress(pct, text=""){
+    document.getElementById("bar").style.width = `${pct}%`;
+    document.getElementById("progressText").textContent = text;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+  }
+
+  function clampInt(v, min, max, fallback){
+    const n = parseInt(v, 10);
+    if(Number.isFinite(n)) return Math.min(max, Math.max(min, n));
+    return fallback;
+  }
+
+  function parseMaybeNumber(x){
+    if(x == null) return null;
+    const s = String(x).trim().replace(",", ".");
+    if(!s) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  const transitions = new Map();
+  const bpmByTrack = new Map();
+  const normByTrack = new Map();
+  let tracksList = [];
+  let indexBuilt = false;
+
+  let chosenTrack = "";
+  let lastExportRows = null;
+  let lastGlobalExportRows = null;
+
+  function incTransition(curr, next){
+    if(!curr || !next) return;
+    if(!transitions.has(curr)) transitions.set(curr, new Map());
+    const m = transitions.get(curr);
+    m.set(next, (m.get(next) ?? 0) + 1);
+  }
+
+  function detectDelimiter(text){
+    const sample = text.slice(0, 4096);
+    const semis = (sample.match(/;/g) ?? []).length;
+    const commas = (sample.match(/,/g) ?? []).length;
+    return semis > commas ? ";" : ",";
+  }
+
+  function pickColumns(fields){
+    const map = new Map(fields.map(f => [String(f).trim().toLowerCase(), f]));
+    const pick = (...cands) => {
+      for (const c of cands){
+        if(map.has(c)) return map.get(c);
+      }
+      return null;
+    };
+    const colTitle  = pick("titel","title","track","name");
+    const colArtist = pick("artist","künstler","kuenstler","interpret");
+    const colBpm    = pick("bpm");
+    return { colTitle, colArtist, colBpm };
+  }
+
+  async function parseCsvText(text){
+    return new Promise((resolve, reject) => {
+      const delim = detectDelimiter(text);
+      Papa.parse(text, {
+        header: true,
+        delimiter: delim,
+        skipEmptyLines: true,
+        complete: (res) => resolve(res.data),
+        error: (err) => reject(err)
+      });
+    });
+  }
+
+  function rowsToTracksAndBpm(rows){
+    if(!rows?.length) return { tracks: [], bpms: [] };
+
+    const fields = Object.keys(rows[0] ?? {});
+    const { colTitle, colArtist, colBpm } = pickColumns(fields);
+    if(!colTitle || !colArtist) {
+      throw new Error(`Spalten nicht erkannt. Erwartet z.B. 'Titel' und 'Artist'. Gefunden: ${fields.join(", ")}`);
+    }
+
+    const tracks = [];
+    const bpms = [];
+    for (const r of rows){
+      const t = r[colTitle];
+      const a = r[colArtist];
+      if(t == null || a == null || String(t).trim()==="" || String(a).trim()==="") continue;
+      const key = normalizeKey(t, a);
+      tracks.push(key);
+
+      let bpm = null;
+      if(colBpm) bpm = parseMaybeNumber(r[colBpm]);
+      bpms.push(bpm);
+    }
+    return { tracks, bpms };
+  }
+
+  async function extractFilesFromZip(file){
+    const buf = await file.arrayBuffer();
+    const zip = await JSZip.loadAsync(buf);
+    const out = [];
+    const entries = Object.values(zip.files);
+    for (const e of entries){
+      if(e.dir) continue;
+      const name = e.name.toLowerCase();
+      if(name.endsWith(".csv")){
+        out.push({ name: e.name, text: await e.async("text") });
+      }
+    }
+    return out;
+  }
+
+  function syncFilterPills(){
+    document.getElementById("pillTopN").textContent = String(document.getElementById("topN").value || "10");
+    document.getElementById("pillMinCount").textContent = String(document.getElementById("minCount").value || "1");
+  }
+
+  async function buildIndexFromSelected(){
+    transitions.clear();
+    bpmByTrack.clear();
+    normByTrack.clear();
+    tracksList = [];
+    chosenTrack = "";
+    indexBuilt = false;
+    lastExportRows = null;
+    lastGlobalExportRows = null;
+    document.getElementById("exportBtn").disabled = true;
+    document.getElementById("globalExportBtn").disabled = true;
+
+    hideMatches();
+
+    const input = document.getElementById("fileInput");
+    const files = Array.from(input.files ?? []);
+    if(!files.length){
+      setStatus("Bitte ZIP oder CSVs auswählen.", "warn");
+      setProgress(0, "");
+      return;
+    }
+
+    setStatus("Lese Dateien…", "muted");
+    setProgress(0, "");
+
+    let csvTexts = [];
+    try{
+      let done = 0;
+      const total = files.length;
+      for (const f of files){
+        done++;
+        setProgress(Math.round((done/total)*20), `Dateien sammeln… (${done}/${total})`);
+        if(f.name.toLowerCase().endsWith(".zip")){
+          const extracted = await extractFilesFromZip(f);
+          csvTexts.push(...extracted);
+        } else if(f.name.toLowerCase().endsWith(".csv")){
+          csvTexts.push({ name: f.name, text: await f.text() });
+        }
+      }
+    } catch(err){
+      setStatus("Fehler beim Lesen: " + err.message, "err");
+      setProgress(0, "");
+      return;
+    }
+
+    if(!csvTexts.length){
+      setStatus("Keine CSVs gefunden (in ZIP oder Auswahl).", "warn");
+      setProgress(0, "");
+      return;
+    }
+
+    setStatus(`Analysiere ${csvTexts.length} CSV(s)…`, "muted");
+    const totalCsv = csvTexts.length;
+
+    try{
+      for (let i=0; i<totalCsv; i++){
+        const { name, text } = csvTexts[i];
+        setProgress(20 + Math.round(((i)/totalCsv)*70), `Parse & Index… ${i+1}/${totalCsv}: ${name}`);
+
+        const rows = await parseCsvText(text);
+        const { tracks, bpms } = rowsToTracksAndBpm(rows);
+
+        for (let k=0; k<tracks.length; k++){
+          const tr = tracks[k];
+          const bpm = bpms[k];
+          if(bpm != null && !bpmByTrack.has(tr)) bpmByTrack.set(tr, bpm);
+        }
+
+        for (let j=0; j<tracks.length-1; j++){
+          incTransition(tracks[j], tracks[j+1]);
+        }
+      }
+    } catch(err){
+      setStatus("Fehler beim Parsen/Index: " + err.message, "err");
+      setProgress(0, "");
+      return;
+    }
+
+    tracksList = Array.from(transitions.keys());
+    for(const t of tracksList){
+      normByTrack.set(t, normText(t));
+    }
+
+    indexBuilt = true;
+    setProgress(100, "Fertig ✅");
+    setStatus(`Index fertig: ${transitions.size} unterschiedliche Tracks mit Übergängen.`, "ok");
+  }
+
+  function queryTokens(q){
+    const nq = normText(q);
+    if(!nq) return [];
+    return nq.split(" ").filter(t => t.length >= 2);
+  }
+
+  function matchesAllTokens(trackNorm, tokens){
+    for(const tok of tokens){
+      if(!trackNorm.includes(tok)) return false;
+    }
+    return true;
+  }
+
+  function scoreTrack(trackNorm, tokens){
+    let s = 0;
+    for(const tok of tokens){
+      const idx = trackNorm.indexOf(tok);
+      if(idx === 0) s += 80;
+      else if(idx > 0) s += 40;
+      else s -= 200;
+      s += Math.min(30, tok.length * 4);
+    }
+    s += Math.max(0, 200 - trackNorm.length);
+    return s;
+  }
+
+  function findMatches(query, limit){
+    const tokens = queryTokens(query);
+    if(!tokens.length) return [];
+
+    const arr = [];
+    for (const track of tracksList){
+      const tn = normByTrack.get(track) || normText(track);
+      if(matchesAllTokens(tn, tokens)){
+        arr.push({ track, score: scoreTrack(tn, tokens) });
+      }
+    }
+    arr.sort((a,b) => b.score - a.score || a.track.localeCompare(b.track));
+    return arr.slice(0, limit).map(x => x.track);
+  }
+
+  function nextStatsFor(track){
+    const m = transitions.get(track);
+    if(!m) return { uniqueNext: 0, totalTransitions: 0 };
+    let total = 0;
+    for(const c of m.values()) total += c;
+    return { uniqueNext: m.size, totalTransitions: total };
+  }
+
+  function renderSuggestBox(matches){
+    const box = document.getElementById("suggestBox");
+    box.innerHTML = "";
+    if(!matches.length){
+      box.style.display = "none";
+      return;
+    }
+    for(const m of matches){
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "suggestItem";
+      const st = nextStatsFor(m);
+      b.innerHTML = `${escapeHtml(m)} <span class="pill" style="margin-left:8px;">${st.uniqueNext} Folgetitel</span>`;
+      b.addEventListener("click", () => {
+        chooseTrack(m, true);
+        box.style.display = "none";
+      });
+      box.appendChild(b);
+    }
+    box.style.display = "block";
+  }
+
+  function hideMatches(){
+    const sel = document.getElementById("matchSelect");
+    if(sel){ sel.style.display = "none"; sel.innerHTML = ""; }
+    document.getElementById("matchEmpty").style.display = "block";
+  }
+
+  function renderMatchList(matches){
+    const sel = document.getElementById("matchSelect");
+    const empty = document.getElementById("matchEmpty");
+    if(!sel) return;
+
+    sel.innerHTML = "";
+
+    if(!matches.length){
+      hideMatches();
+      return;
+    }
+
+    for(const m of matches){
+      const st = nextStatsFor(m);
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = `${m} — ${st.uniqueNext} Folgetitel • ${st.totalTransitions}×`;
+      sel.appendChild(opt);
+    }
+
+    empty.style.display = "none";
+    sel.style.display = "block";
+  }
+
+  function chooseTrack(track, alsoRender=true){
+    chosenTrack = track;
+    document.getElementById("query").value = track;
+    if(alsoRender) renderResults();
+  }
+
+  function getFilters(){
+    const topN = clampInt(document.getElementById("topN").value, 1, 50, 10);
+    const minCount = clampInt(document.getElementById("minCount").value, 1, 999, 1);
+    const bpmMin = parseMaybeNumber(document.getElementById("bpmMin").value);
+    const bpmMax = parseMaybeNumber(document.getElementById("bpmMax").value);
+    return { topN, minCount, bpmMin, bpmMax };
+  }
+
+  function passesBpmFilter(track, bpmMin, bpmMax){
+    if(bpmMin == null && bpmMax == null) return true;
+    const bpm = bpmByTrack.get(track);
+    if(bpm == null) return false;
+    if(bpmMin != null && bpm < bpmMin) return false;
+    if(bpmMax != null && bpm > bpmMax) return false;
+    return true;
+  }
+
+  function mostCommonNextFiltered(track, topN, minCount, bpmMin, bpmMax){
+    const m = transitions.get(track);
+    if(!m) return [];
+    const arr = [];
+    for (const [next, c] of m.entries()){
+      if(c < minCount) continue;
+      if(!passesBpmFilter(next, bpmMin, bpmMax)) continue;
+      arr.push([next, c]);
+    }
+    arr.sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+    return arr.slice(0, topN);
+  }
+
+  function renderResults(){
+    const results = document.getElementById("results");
+    results.innerHTML = "";
+
+    if(!indexBuilt){
+      results.innerHTML = `<div class="err">Bitte zuerst den Index erstellen.</div>`;
+      return;
+    }
+
+    const { topN, minCount, bpmMin, bpmMax } = getFilters();
+
+    let sources = [];
+    if(chosenTrack){
+      sources = [chosenTrack];
+    } else {
+      const limitMatches = document.getElementById("limitMatches").checked;
+      const limit = limitMatches ? 10 : 50;
+      sources = findMatches(document.getElementById("query").value, limit);
+    }
+
+    if(!sources.length){
+      results.innerHTML = `<div class="warn">Kein Match gefunden.</div>`;
+      document.getElementById("exportBtn").disabled = true;
+      lastExportRows = null;
+      return;
+    }
+
+    const blocks = sources.map(track => {
+      const top = mostCommonNextFiltered(track, topN, minCount, bpmMin, bpmMax);
+      const st = nextStatsFor(track);
+      const bpmInfo = (bpmMin != null || bpmMax != null) ? ` | BPM-Filter: ${bpmMin ?? "–"}…${bpmMax ?? "–"}` : "";
+
+      let body = "";
+      if(!top.length){
+        body = `<div class="muted" style="margin-top:10px;">Keine Folgetracks (mit diesen Filtern) vorhanden.</div>`;
+      } else {
+        body = `<ol style="margin-top:10px;">${
+          top.map(([song,c]) => {
+            const bpm = bpmByTrack.get(song);
+            const bpmTag = bpm != null ? ` <span class="pill">${Math.round(bpm)} BPM</span>` : "";
+            return `<li><span class="clickable" data-track="${escapeHtml(song)}">${escapeHtml(song)}</span> <span class="pill">${c}×</span>${bpmTag}</li>`;
+          }).join("")
+        }</ol>`;
+      }
+
+      if(track === sources[0]){
+        lastExportRows = top.map(([song, c], idx) => ({
+          source_track: track,
+          rank: idx+1,
+          next_track: song,
+          count: c,
+          next_bpm: bpmByTrack.get(song) ?? ""
+        }));
+        document.getElementById("exportBtn").disabled = !(lastExportRows && lastExportRows.length);
+      }
+
+      return `
+        <div class="resultCard">
+          <div class="resultsHeader">
+            <div>
+              <div style="font-weight:800;">Top Übergänge nach:</div>
+              <div class="mono" style="margin-top:6px;">${escapeHtml(track)}</div>
+            </div>
+            <div class="muted" style="text-align:right;">
+              <div>
+                <span class="pill">${st.uniqueNext} Folgetitel</span>
+                <span class="pill">${st.totalTransitions}×</span>
+              </div>
+              <div style="margin-top:6px;">MinCount: ${minCount}${bpmInfo}</div>
+            </div>
+          </div>
+          ${body}
+        </div>
+      `;
+    }).join("");
+
+    results.innerHTML = blocks;
+
+    results.querySelectorAll('[data-track]').forEach(el => {
+      el.addEventListener('click', () => {
+        const t = el.getAttribute('data-track');
+        if(!t) return;
+        chooseTrack(t, true);
+      });
+    });
+  }
+
+  function computeGlobalEdges(){
+    const { topN, minCount, bpmMin, bpmMax } = getFilters();
+    const edges = [];
+    for (const [from, m] of transitions.entries()){
+      for (const [to, c] of m.entries()){
+        if(c < minCount) continue;
+        if(!passesBpmFilter(to, bpmMin, bpmMax)) continue;
+        edges.push({ from, to, count: c, to_bpm: bpmByTrack.get(to) ?? null });
+      }
+    }
+    edges.sort((a,b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+    return edges.slice(0, topN);
+  }
+
+  function renderGlobal(){
+    const out = document.getElementById("globalResults");
+    out.innerHTML = "";
+
+    if(!indexBuilt){
+      out.innerHTML = `<div class="err">Bitte zuerst den Index erstellen.</div>`;
+      return;
+    }
+
+    const { topN, minCount, bpmMin, bpmMax } = getFilters();
+    const edges = computeGlobalEdges();
+
+    const bpmInfo = (bpmMin != null || bpmMax != null) ? ` | BPM-Filter: ${bpmMin ?? "–"}…${bpmMax ?? "–"}` : "";
+    const header = `
+      <div class="resultCard">
+        <div class="resultsHeader">
+          <div style="font-weight:800;">Top-Transitions gesamt</div>
+          <div class="muted">TopN: ${topN} | MinCount: ${minCount}${bpmInfo}</div>
+        </div>
+        <div class="muted" style="margin-top:6px;">(from → to) sortiert nach Häufigkeit.</div>
+      </div>
+    `;
+
+    let body = "";
+    if(!edges.length){
+      body = `<div class="resultCard"><div class="muted">Keine Übergänge mit diesen Filtern gefunden.</div></div>`;
+    } else {
+      body = `
+        <div class="resultCard">
+          <ol>
+            ${edges.map((e) => {
+              const bpmTag = e.to_bpm != null ? ` <span class="pill">${Math.round(e.to_bpm)} BPM</span>` : "";
+              return `<li>
+                <span class="mono">
+                  <span class="clickable" data-track="${escapeHtml(e.from)}">${escapeHtml(e.from)}</span>
+                  → 
+                  <span class="clickable" data-track="${escapeHtml(e.to)}">${escapeHtml(e.to)}</span>
+                </span>
+                <span class="pill">${e.count}×</span>${bpmTag}
+              </li>`;
+            }).join("")}
+          </ol>
+        </div>
+      `;
+    }
+
+    out.innerHTML = header + body;
+
+    lastGlobalExportRows = edges.map((e, idx) => ({
+      rank: idx+1,
+      from_track: e.from,
+      to_track: e.to,
+      count: e.count,
+      to_bpm: e.to_bpm ?? ""
+    }));
+    document.getElementById("globalExportBtn").disabled = !(lastGlobalExportRows && lastGlobalExportRows.length);
+
+    out.querySelectorAll('[data-track]').forEach(el => {
+      el.addEventListener('click', () => {
+        const t = el.getAttribute('data-track');
+        if(!t) return;
+        setTab("search");
+        chooseTrack(t, true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+  }
+
+  function downloadCsv(rows, filename){
+    if(!rows || !rows.length) return;
+    const csv = Papa.unparse(rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function setTab(which){
+    const tabSearch = document.getElementById("tabSearch");
+    const tabGlobal = document.getElementById("tabGlobal");
+    const viewSearch = document.getElementById("viewSearch");
+    const viewGlobal = document.getElementById("viewGlobal");
+
+    if(which === "search"){
+      tabSearch.classList.add("active");
+      tabGlobal.classList.remove("active");
+      viewSearch.style.display = "";
+      viewGlobal.style.display = "none";
+    } else {
+      tabGlobal.classList.add("active");
+      tabSearch.classList.remove("active");
+      viewGlobal.style.display = "";
+      viewSearch.style.display = "none";
+    }
+  }
+
+  // Build
+  document.getElementById("buildBtn").addEventListener("click", async () => {
+    await buildIndexFromSelected();
+    document.getElementById("results").innerHTML = "";
+    document.getElementById("globalResults").innerHTML = "";
+  });
+
+  // Kein Live-Matching: Beim Tippen nur Auswahl/Status zurücksetzen.
+  document.getElementById("query").addEventListener("input", () => {
+    chosenTrack = "";
+    document.getElementById("suggestBox").style.display = "none";
+    hideMatches();
+    document.getElementById("results").innerHTML = "";
+  });
+  document.getElementById("query").addEventListener("focus", () => {
+    document.getElementById("suggestBox").style.display = "none";
+  });
+
+  // Dropdown: Auswahl eines Treffers übernimmt den Track.
+  document.getElementById("matchSelect").addEventListener("change", (e) => {
+    const t = e.target.value;
+    if(!t) return;
+    chooseTrack(t, true);
+  });
+
+  // Enter im Suchfeld = Klick auf „Übergänge anzeigen“
+  document.getElementById("query").addEventListener("keydown", (e) => {
+    if(e.key === "Enter"){
+      e.preventDefault();
+      document.getElementById("searchBtn").click();
+    }
+  });
+
+  document.getElementById("searchBtn").addEventListener("click", () => {
+    if(!indexBuilt){
+      renderResults();
+      return;
+    }
+
+    chosenTrack = "";
+    const limitMatches = document.getElementById("limitMatches").checked;
+    const limit = limitMatches ? 10 : 50;
+
+    const q = document.getElementById("query").value;
+    const matches = findMatches(q, limit);
+
+    document.getElementById("suggestBox").style.display = "none";
+    renderMatchList(matches);
+
+    if(matches.length){
+      chosenTrack = matches[0];
+      document.getElementById("query").value = chosenTrack;
+      const sel = document.getElementById("matchSelect");
+      if(sel) sel.value = chosenTrack;
+    } else {
+      chosenTrack = "";
+    }
+
+    renderResults();
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    if(!lastExportRows || !lastExportRows.length) return;
+    const track = (lastExportRows[0]?.source_track ?? "export").replace(/[^\w\- ]+/g, "").slice(0, 50) || "export";
+    downloadCsv(lastExportRows, `transitions_after_${track}.csv`);
+  });
+
+  document.getElementById("globalBtn").addEventListener("click", renderGlobal);
+  document.getElementById("globalExportBtn").addEventListener("click", () => {
+    if(!lastGlobalExportRows || !lastGlobalExportRows.length) return;
+    downloadCsv(lastGlobalExportRows, `top_transitions_global.csv`);
+  });
+
+  // Filter change -> rerender + pills
+  ["topN","minCount","bpmMin","bpmMax","limitMatches"].forEach(id => {
+    document.getElementById(id).addEventListener("change", () => {
+      syncFilterPills();
+      if(document.getElementById("viewSearch").style.display !== "none"){
+        if(document.getElementById("results").innerHTML.trim()) renderResults();
+      } else {
+        if(document.getElementById("globalResults").innerHTML.trim()) renderGlobal();
+      }
+    });
+  });
+
+  document.getElementById("tabSearch").addEventListener("click", () => setTab("search"));
+  document.getElementById("tabGlobal").addEventListener("click", () => setTab("global"));
+
+  // Init pills
+  syncFilterPills();
+</script>
+</body>
+</html>
